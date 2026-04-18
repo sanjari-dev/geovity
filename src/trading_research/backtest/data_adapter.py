@@ -37,6 +37,7 @@ _TIMEFRAME_TO_BAR_SPEC: Mapping[Timeframe, str] = {
     Timeframe.D1: "1-DAY",
     Timeframe.W1: "1-WEEK",
 }
+_NAUTILUS_QUANTITY_MAX = 18_446_744_073.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -208,6 +209,10 @@ class PolarsNautilusAdapter:
             frame.sort("timestamp")
             .with_columns(
                 pl.col("timestamp").dt.convert_time_zone("UTC"),
+                pl.col("bid").cast(pl.Float64),
+                pl.col("ask").cast(pl.Float64),
+                pl.col("bid_volume").cast(pl.Float64),
+                pl.col("ask_volume").cast(pl.Float64),
             )
             .rename({"bid_volume": "bid_size", "ask_volume": "ask_size"})
             .select(["timestamp", "bid", "ask", "bid_size", "ask_size"])
@@ -219,12 +224,13 @@ class PolarsNautilusAdapter:
     @staticmethod
     def _prepare_bar_frame(frame: pl.DataFrame) -> pd.DataFrame:
         volume_expr = (
-            pl.when(pl.col("total_bid_volume").is_not_null() & pl.col("total_ask_volume").is_not_null())
-            .then(pl.col("total_bid_volume") + pl.col("total_ask_volume"))
-            .when(pl.col("tick_count").is_not_null())
+            pl.when(pl.col("tick_count").is_not_null())
             .then(pl.col("tick_count"))
+            .when(pl.col("total_bid_volume").is_not_null() & pl.col("total_ask_volume").is_not_null())
+            .then(pl.col("total_bid_volume") + pl.col("total_ask_volume"))
             .otherwise(pl.lit(0))
             .cast(pl.Float64)
+            .clip(lower_bound=0.0, upper_bound=_NAUTILUS_QUANTITY_MAX)
             .alias("volume")
         )
 
@@ -232,6 +238,10 @@ class PolarsNautilusAdapter:
             frame.sort("timestamp")
             .with_columns(
                 pl.col("timestamp").dt.convert_time_zone("UTC"),
+                pl.col("open").cast(pl.Float64),
+                pl.col("high").cast(pl.Float64),
+                pl.col("low").cast(pl.Float64),
+                pl.col("close").cast(pl.Float64),
                 volume_expr,
             )
             .select(["timestamp", "open", "high", "low", "close", "volume"])

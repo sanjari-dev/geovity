@@ -58,7 +58,7 @@ class DataNormalizer:
             raise KeyError(f"Missing timestamp column: {ts_col}")
 
         dtype = frame.schema[ts_col]
-        expression = self._utc_timestamp_expression(ts_col, dtype)
+        expression = self._utc_timestamp_expression(frame, ts_col, dtype)
         return frame.with_columns(expression.alias(ts_col))
 
     def deduplicate_replacing_merge_tree(
@@ -104,7 +104,7 @@ class DataNormalizer:
         existing = [column for column in columns if column in frame.columns]
         return frame.select(existing)
 
-    def _utc_timestamp_expression(self, column: str, dtype: pl.DataType) -> pl.Expr:
+    def _utc_timestamp_expression(self, frame: pl.DataFrame, column: str, dtype: pl.DataType) -> pl.Expr:
         if dtype == pl.Utf8:
             return (
                 pl.col(column)
@@ -119,7 +119,26 @@ class DataNormalizer:
                 return pl.col(column).dt.convert_time_zone(str(timezone.utc))
             return pl.col(column)
 
-        if dtype in (pl.Int64, pl.Int32):
-            return pl.from_epoch(pl.col(column), time_unit="s").dt.replace_time_zone(str(timezone.utc))
+        if dtype in (pl.Int64, pl.Int32, pl.UInt64, pl.UInt32, pl.UInt16, pl.UInt8):
+            epoch_unit = self._infer_epoch_time_unit(frame, column)
+            return (
+                pl.from_epoch(pl.col(column).cast(pl.Int64), time_unit=epoch_unit)
+                .dt.replace_time_zone(str(timezone.utc))
+            )
 
         raise TypeError(f"Unsupported timestamp dtype for UTC normalization: {dtype!r}")
+
+    @staticmethod
+    def _infer_epoch_time_unit(frame: pl.DataFrame, column: str) -> str:
+        """Infer the epoch unit for integer-backed timestamps using magnitude heuristics."""
+        max_value = frame.select(pl.col(column).abs().max().alias("max_ts")).item()
+        if max_value is None:
+            return "s"
+
+        if max_value < 10**11:
+            return "s"
+        if max_value < 10**14:
+            return "ms"
+        if max_value < 10**17:
+            return "us"
+        return "ns"

@@ -28,7 +28,7 @@ class CandleExtractor:
     def extract(self, request: CandleQuery) -> pl.DataFrame:
         """Load, normalize, and return candle data for a single instrument/timeframe."""
         columns = self._resolve_columns(request.columns)
-        quoted_columns = self._clickhouse_client.quote_identifiers(columns)
+        select_clause = self._build_select_clause(columns)
         quoted_table = self._clickhouse_client.quote_identifier(request.table_name)
 
         where_clauses = [
@@ -49,7 +49,7 @@ class CandleExtractor:
             parameters["end"] = request.date_range.end
 
         sql = f"""
-        SELECT {quoted_columns}
+        SELECT {select_clause}
         FROM {quoted_table}
         WHERE {' AND '.join(where_clauses)}
         ORDER BY instrument, timeframe, timestamp
@@ -91,6 +91,17 @@ class CandleExtractor:
         if not resolved:
             raise ValueError("At least one candle column must be requested.")
         return resolved
+
+    def _build_select_clause(self, columns: Sequence[str]) -> str:
+        """Build a SELECT list that normalizes Enum-backed columns to strings in ClickHouse."""
+        expressions: list[str] = []
+        for column in columns:
+            quoted_column = self._clickhouse_client.quote_identifier(column)
+            if column in {"instrument", "timeframe"}:
+                expressions.append(f"CAST({quoted_column} AS String) AS {quoted_column}")
+            else:
+                expressions.append(quoted_column)
+        return ", ".join(expressions)
 
     @staticmethod
     def _ensure_utc(value: datetime | None) -> datetime | None:

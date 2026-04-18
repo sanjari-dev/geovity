@@ -25,7 +25,7 @@ class TickExtractor:
     def extract(self, request: TickQuery) -> pl.DataFrame:
         """Load, normalize, and return tick data for a single instrument."""
         columns = self._resolve_columns(request.columns)
-        quoted_columns = self._clickhouse_client.quote_identifiers(columns)
+        select_clause = self._build_select_clause(columns)
         quoted_table = self._clickhouse_client.quote_identifier(request.table_name)
 
         where_clauses = ["instrument = %(instrument)s"]
@@ -40,7 +40,7 @@ class TickExtractor:
             parameters["end"] = request.date_range.end
 
         sql = f"""
-        SELECT {quoted_columns}
+        SELECT {select_clause}
         FROM {quoted_table}
         WHERE {' AND '.join(where_clauses)}
         ORDER BY instrument, timestamp, bid, ask
@@ -55,3 +55,14 @@ class TickExtractor:
         if not resolved:
             raise ValueError("At least one tick column must be requested.")
         return resolved
+
+    def _build_select_clause(self, columns: Sequence[str]) -> str:
+        """Build a SELECT list that normalizes Enum-backed columns to strings in ClickHouse."""
+        expressions: list[str] = []
+        for column in columns:
+            quoted_column = self._clickhouse_client.quote_identifier(column)
+            if column == "instrument":
+                expressions.append(f"CAST({quoted_column} AS String) AS {quoted_column}")
+            else:
+                expressions.append(quoted_column)
+        return ", ".join(expressions)

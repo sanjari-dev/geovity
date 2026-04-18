@@ -393,7 +393,11 @@ class NautilusBacktestRunner:
     def _build_engine_config(self) -> BacktestEngineConfig:
         return BacktestEngineConfig(
             trader_id=TraderId(self._config.trader_id),
-            logging=LoggingConfig(log_level=self._config.log_level),
+            logging=LoggingConfig(
+                log_level=self._config.log_level,
+                bypass_logging=True,
+                log_colors=False,
+            ),
             run_analysis=self._config.run_analysis,
         )
 
