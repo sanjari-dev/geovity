@@ -65,14 +65,14 @@ class ObjectiveEvaluation:
     def to_dict(self) -> dict[str, float | bool | int]:
         """Return a JSON-serializable representation."""
         return {
-            "score": self.score,
-            "feasible": self.feasible,
-            "profit_factor": self.profit_factor,
-            "avg_monthly_net_pips": self.avg_monthly_net_pips,
-            "avg_trades_per_month": self.avg_trades_per_month,
-            "total_net_pips": self.total_net_pips,
-            "total_trades": self.total_trades,
-            "positive_month_ratio": self.positive_month_ratio,
+            "score": float(self.score),
+            "feasible": bool(self.feasible),
+            "profit_factor": float(self.profit_factor),
+            "avg_monthly_net_pips": float(self.avg_monthly_net_pips),
+            "avg_trades_per_month": float(self.avg_trades_per_month),
+            "total_net_pips": float(self.total_net_pips),
+            "total_trades": int(self.total_trades),
+            "positive_month_ratio": float(self.positive_month_ratio),
         }
 
 

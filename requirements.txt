@@ -5,3 +5,4 @@ vectorbt
 optuna
 pandas
 nautilus_trader
+python-dotenv

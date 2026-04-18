@@ -10,6 +10,8 @@ import os
 from pathlib import Path
 import sys
 
+from dotenv import load_dotenv
+
 from trading_research.backtest.nautilus_runner import NautilusRunnerConfig
 from trading_research.data.cache import ParquetCacheManager
 from trading_research.data.clickhouse_client import ClickHouseClient
@@ -59,6 +61,7 @@ def build_argument_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     """CLI main function."""
+    load_dotenv()
     parser = build_argument_parser()
     args = parser.parse_args(argv)
 
