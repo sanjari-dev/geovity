@@ -2,3 +2,4 @@
 .tmp_cache
 .tmp_exports
 .tmp_optuna_cache
+cache
