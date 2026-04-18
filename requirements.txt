@@ -1,0 +1,7 @@
+clickhouse-connect
+polars
+pyarrow
+vectorbt
+optuna
+pandas
+nautilus_trader
