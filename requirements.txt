@@ -7,3 +7,7 @@ pandas
 nautilus_trader
 python-dotenv
 psycopg2-binary
+psutil
+SQLAlchemy
+streamlit
+streamlit-autorefresh
