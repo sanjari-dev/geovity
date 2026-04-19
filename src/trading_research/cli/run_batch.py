@@ -12,6 +12,7 @@ import subprocess
 import sys
 
 import optuna
+from dotenv import load_dotenv
 
 
 def build_argument_parser() -> argparse.ArgumentParser:
@@ -31,6 +32,7 @@ def build_argument_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     """Run monthly optimization jobs sequentially for the requested year."""
+    load_dotenv()
     parser = build_argument_parser()
     args = parser.parse_args(argv)
 
@@ -38,7 +40,9 @@ def main(argv: list[str] | None = None) -> int:
 
     instrument = args.instrument.upper()
     timeframe = args.timeframe.lower()
-    storage = f"sqlite:///optuna_{instrument.lower()}.db"
+    storage = os.getenv("OPTUNA_STORAGE_URL")
+    if storage is None or not storage.strip():
+        raise ValueError("OPTUNA_STORAGE_URL tidak ditemukan di file .env")
 
     run_optuna_path = Path(__file__).with_name("run_optuna.py")
     project_root = run_optuna_path.parents[3]

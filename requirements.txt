@@ -6,3 +6,4 @@ optuna
 pandas
 nautilus_trader
 python-dotenv
+psycopg2-binary
