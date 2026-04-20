@@ -1,0 +1,13 @@
+# Run service
+python src/trading_research/cli/run_batch.py `
+--instrument AUDUSD `
+--timeframe m15 `
+--trials 1000 `
+--year 2003 `
+--month-from 8 `
+--month-to 8 `
+--n-jobs 8
+
+
+# Run Monitoring
+streamlit run app.py
